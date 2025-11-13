@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PCA - Dimensionality Reduction</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        input[type="number"] {
+            padding: 10px;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            font-size: 16px;
+            width: 100px;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        .canvas-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .canvas-wrapper {
+            text-align: center;
+        }
+
+        .canvas-wrapper h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        canvas {
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            background: white;
+        }
+
+        .results {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .results h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .variance-bars {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            align-items: flex-end;
+        }
+
+        .variance-bar {
+            flex: 1;
+            background: #667eea;
+            color: white;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+            min-height: 50px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Back to Home</a>
+        <h1>🔍 PCA - Principal Component Analysis</h1>
+        <p>Reduce high-dimensional data to 2D for visualization</p>
+
+        <div class="info">
+            <strong>How it works:</strong> PCA finds the most important directions (principal components) in high-dimensional data.
+            This example generates random high-dimensional data and reduces it to 2D while preserving as much variance as possible.
+        </div>
+
+        <div class="controls">
+            <label>Original Dimensions:</label>
+            <input type="number" id="dimensions" value="10" min="3" max="50">
+            <label>Number of Points:</label>
+            <input type="number" id="points" value="100" min="10" max="500">
+            <button onclick="generateAndReduce()">Generate & Apply PCA</button>
+        </div>
+
+        <div class="canvas-container">
+            <div class="canvas-wrapper">
+                <h3>Original Data (first 2 dims)</h3>
+                <canvas id="originalCanvas" width="400" height="400"></canvas>
+            </div>
+            <div class="canvas-wrapper">
+                <h3>After PCA (2D)</h3>
+                <canvas id="pcaCanvas" width="400" height="400"></canvas>
+            </div>
+        </div>
+
+        <div class="results" id="results" style="display: none;">
+            <h3>Explained Variance Ratio</h3>
+            <p>Shows how much information each principal component captures:</p>
+            <div class="variance-bars" id="varianceBars"></div>
+        </div>
+    </div>
+
+    <script>
+        let originalData = [];
+        let pcaData = [];
+
+        async function generateAndReduce() {
+            const dimensions = parseInt(document.getElementById('dimensions').value);
+            const numPoints = parseInt(document.getElementById('points').value);
+
+            // Generate random high-dimensional data with some structure
+            originalData = [];
+            for (let i = 0; i < numPoints; i++) {
+                const point = [];
+                const cluster = Math.floor(Math.random() * 3);
+                for (let j = 0; j < dimensions; j++) {
+                    // Add some structure based on cluster
+                    const base = cluster * 2;
+                    point.push(base + (Math.random() - 0.5) * 2);
+                }
+                originalData.push(point);
+            }
+
+            try {
+                const response = await fetch('/api/pca', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        data: originalData,
+                        n_components: 2
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+
+                pcaData = data.transformed_data;
+
+                drawOriginalData();
+                drawPCAData();
+                displayVariance(data.explained_variance);
+            } catch (error) {
+                alert('Error applying PCA: ' + error);
+            }
+        }
+
+        function drawOriginalData() {
+            const canvas = document.getElementById('originalCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Normalize to canvas size
+            const points = originalData.map(p => [p[0], p[1]]);
+            const minX = Math.min(...points.map(p => p[0]));
+            const maxX = Math.max(...points.map(p => p[0]));
+            const minY = Math.min(...points.map(p => p[1]));
+            const maxY = Math.max(...points.map(p => p[1]));
+
+            const margin = 40;
+            points.forEach(point => {
+                const x = margin + ((point[0] - minX) / (maxX - minX)) * (canvas.width - 2 * margin);
+                const y = margin + ((point[1] - minY) / (maxY - minY)) * (canvas.height - 2 * margin);
+
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                ctx.fillStyle = '#667eea';
+                ctx.fill();
+            });
+        }
+
+        function drawPCAData() {
+            const canvas = document.getElementById('pcaCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            if (pcaData.length === 0) return;
+
+            // Normalize to canvas size
+            const minX = Math.min(...pcaData.map(p => p[0]));
+            const maxX = Math.max(...pcaData.map(p => p[0]));
+            const minY = Math.min(...pcaData.map(p => p[1]));
+            const maxY = Math.max(...pcaData.map(p => p[1]));
+
+            const margin = 40;
+            pcaData.forEach(point => {
+                const x = margin + ((point[0] - minX) / (maxX - minX)) * (canvas.width - 2 * margin);
+                const y = margin + ((point[1] - minY) / (maxY - minY)) * (canvas.height - 2 * margin);
+
+                ctx.beginPath();
+                ctx.arc(x, y, 4, 0, 2 * Math.PI);
+                ctx.fillStyle = '#4ECDC4';
+                ctx.fill();
+            });
+        }
+
+        function displayVariance(variance) {
+            const barsDiv = document.getElementById('varianceBars');
+            barsDiv.innerHTML = '';
+
+            variance.forEach((v, i) => {
+                const bar = document.createElement('div');
+                bar.className = 'variance-bar';
+                bar.style.height = `${v * 200}px`;
+                bar.innerHTML = `<strong>PC${i + 1}</strong><br>${(v * 100).toFixed(1)}%`;
+                barsDiv.appendChild(bar);
+            });
+
+            document.getElementById('results').style.display = 'block';
+        }
+
+        // Generate initial data on load
+        window.onload = () => {
+            generateAndReduce();
+        };
+    </script>
+</body>
+</html>

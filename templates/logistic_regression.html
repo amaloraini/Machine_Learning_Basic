@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logistic Regression</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            margin: 10px 5px;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        #canvas {
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            margin: 20px 0;
+            cursor: crosshair;
+        }
+
+        .results {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .results h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .prediction-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .prediction-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+        }
+
+        .class-0 {
+            background-color: #FF6B6B;
+            color: white;
+        }
+
+        .class-1 {
+            background-color: #4ECDC4;
+            color: white;
+        }
+
+        .legend {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Back to Home</a>
+        <h1>📈 Logistic Regression</h1>
+        <p>Create training data and test the classifier!</p>
+
+        <div class="info">
+            <strong>How it works:</strong> Logistic Regression is used for binary classification.
+            Click on the canvas to add points. Left-click for Class 0 (red), Right-click for Class 1 (blue).
+            Then train the model and see how it classifies test points!
+        </div>
+
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #FF6B6B;"></div>
+                <span>Class 0 (Left Click)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background-color: #4ECDC4;"></div>
+                <span>Class 1 (Right Click)</span>
+            </div>
+        </div>
+
+        <canvas id="canvas" width="800" height="500"></canvas>
+
+        <div style="margin: 20px 0;">
+            <button onclick="trainModel()">Train Model</button>
+            <button onclick="addTestPoints()">Add Random Test Points</button>
+            <button onclick="clearCanvas()">Clear Canvas</button>
+        </div>
+
+        <div class="results" id="results" style="display: none;">
+            <h3>Model Results</h3>
+            <p id="accuracy"></p>
+            <p id="coefficients"></p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let trainingPoints = [];
+        let trainingLabels = [];
+        let testPoints = [];
+        let predictions = [];
+
+        canvas.addEventListener('click', (e) => {
+            addPoint(e, 0);
+        });
+
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            addPoint(e, 1);
+        });
+
+        function addPoint(e, label) {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            trainingPoints.push([x, y]);
+            trainingLabels.push(label);
+            drawCanvas();
+        }
+
+        function drawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw training points
+            trainingPoints.forEach((point, idx) => {
+                ctx.beginPath();
+                ctx.arc(point[0], point[1], 6, 0, 2 * Math.PI);
+                ctx.fillStyle = trainingLabels[idx] === 0 ? '#FF6B6B' : '#4ECDC4';
+                ctx.fill();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            });
+
+            // Draw test points with predictions
+            testPoints.forEach((point, idx) => {
+                ctx.beginPath();
+                ctx.arc(point[0], point[1], 8, 0, 2 * Math.PI);
+                if (predictions[idx] !== undefined) {
+                    ctx.fillStyle = predictions[idx] === 0 ? '#FF6B6B' : '#4ECDC4';
+                } else {
+                    ctx.fillStyle = '#888';
+                }
+                ctx.fill();
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            });
+        }
+
+        async function trainModel() {
+            if (trainingPoints.length < 4) {
+                alert('Please add at least 4 training points (2 of each class)!');
+                return;
+            }
+
+            if (testPoints.length === 0) {
+                alert('Please add test points first!');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/logistic-regression', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        X_train: trainingPoints,
+                        y_train: trainingLabels,
+                        X_test: testPoints
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+
+                predictions = data.predictions;
+                drawCanvas();
+
+                document.getElementById('results').style.display = 'block';
+                document.getElementById('accuracy').textContent =
+                    `Training Accuracy: ${(data.accuracy * 100).toFixed(2)}%`;
+                document.getElementById('coefficients').textContent =
+                    `Model Coefficients: [${data.coefficients[0].map(c => c.toFixed(3)).join(', ')}]`;
+            } catch (error) {
+                alert('Error training model: ' + error);
+            }
+        }
+
+        function addTestPoints() {
+            testPoints = [];
+            predictions = [];
+            const numPoints = 20;
+            for (let i = 0; i < numPoints; i++) {
+                testPoints.push([
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height
+                ]);
+            }
+            drawCanvas();
+        }
+
+        function clearCanvas() {
+            trainingPoints = [];
+            trainingLabels = [];
+            testPoints = [];
+            predictions = [];
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('results').style.display = 'none';
+        }
+
+        // Add some initial points for demonstration
+        trainingPoints = [
+            [200, 150], [250, 180], [180, 200], [220, 220],
+            [550, 300], [600, 320], [580, 280], [620, 340]
+        ];
+        trainingLabels = [0, 0, 0, 0, 1, 1, 1, 1];
+        drawCanvas();
+    </script>
+</body>
+</html>

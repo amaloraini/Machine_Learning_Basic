@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML Algorithms Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            color: white;
+            padding: 40px 0;
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .card-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .card p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 60px;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Machine Learning Algorithms</h1>
+            <p class="subtitle">Interactive demonstrations of fundamental ML concepts</p>
+        </header>
+
+        <div class="cards-grid">
+            <a href="/kmeans" class="card">
+                <div class="card-icon">📊</div>
+                <h2>K-Means Clustering</h2>
+                <p>Visualize how K-means algorithm groups data points into clusters. Perfect for understanding unsupervised learning.</p>
+            </a>
+
+            <a href="/text-analysis" class="card">
+                <div class="card-icon">📝</div>
+                <h2>Text Analysis</h2>
+                <p>Analyze text similarity using TF-IDF and cosine similarity. Great for NLP and document comparison.</p>
+            </a>
+
+            <a href="/logistic-regression" class="card">
+                <div class="card-icon">📈</div>
+                <h2>Logistic Regression</h2>
+                <p>Train a logistic regression model for binary classification. See how it makes predictions.</p>
+            </a>
+
+            <a href="/pca" class="card">
+                <div class="card-icon">🔍</div>
+                <h2>PCA Dimensionality Reduction</h2>
+                <p>Reduce high-dimensional data to 2D or 3D for visualization. Understand feature importance.</p>
+            </a>
+        </div>
+
+        <div class="footer">
+            <p>Built with Flask and scikit-learn | Machine Learning Basics Demo</p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .back-link:hover {
+            text-decoration: underline;
+        }
+
+        .info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .text-inputs {
+            margin: 20px 0;
+        }
+
+        .text-input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #667eea;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+        }
+
+        button {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        .results {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .results h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+        }
+
+        .similarity-high {
+            background-color: #4ade80;
+            color: white;
+        }
+
+        .similarity-medium {
+            background-color: #fbbf24;
+        }
+
+        .similarity-low {
+            background-color: #f87171;
+            color: white;
+        }
+
+        .vocabulary {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .vocabulary-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .tag {
+            background: #667eea;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">← Back to Home</a>
+        <h1>📝 Text Analysis</h1>
+        <p>Compare text documents using TF-IDF and Cosine Similarity</p>
+
+        <div class="info">
+            <strong>How it works:</strong> TF-IDF (Term Frequency-Inverse Document Frequency) converts text into numerical vectors.
+            Cosine similarity then measures how similar the documents are. Values closer to 1 mean more similar texts.
+        </div>
+
+        <div class="text-inputs">
+            <div class="text-input-group">
+                <label for="text1">Text Document 1:</label>
+                <textarea id="text1" rows="4" placeholder="Enter your first text document...">Machine learning is a subset of artificial intelligence that focuses on algorithms.</textarea>
+            </div>
+
+            <div class="text-input-group">
+                <label for="text2">Text Document 2:</label>
+                <textarea id="text2" rows="4" placeholder="Enter your second text document...">Artificial intelligence and machine learning are transforming technology.</textarea>
+            </div>
+
+            <div class="text-input-group">
+                <label for="text3">Text Document 3:</label>
+                <textarea id="text3" rows="4" placeholder="Enter your third text document...">The weather today is sunny with a chance of rain in the evening.</textarea>
+            </div>
+
+            <button onclick="analyzeTexts()">Analyze Similarity</button>
+        </div>
+
+        <div class="results" id="results" style="display: none;">
+            <h3>Similarity Matrix</h3>
+            <p>Each cell shows how similar two documents are (1.0 = identical, 0.0 = completely different)</p>
+            <table id="similarityTable"></table>
+
+            <div class="vocabulary">
+                <h4>Key Terms Found (sample):</h4>
+                <div class="vocabulary-tags" id="vocabulary"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function analyzeTexts() {
+            const text1 = document.getElementById('text1').value.trim();
+            const text2 = document.getElementById('text2').value.trim();
+            const text3 = document.getElementById('text3').value.trim();
+
+            const texts = [text1, text2, text3].filter(t => t.length > 0);
+
+            if (texts.length < 2) {
+                alert('Please enter at least 2 text documents!');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/text-similarity', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ texts })
+                });
+
+                const data = await response.json();
+
+                if (data.error) {
+                    alert('Error: ' + data.error);
+                    return;
+                }
+
+                displayResults(data.similarity_matrix, data.vocabulary);
+            } catch (error) {
+                alert('Error analyzing texts: ' + error);
+            }
+        }
+
+        function displayResults(matrix, vocabulary) {
+            const table = document.getElementById('similarityTable');
+            let html = '<thead><tr><th>Document</th>';
+
+            for (let i = 0; i < matrix.length; i++) {
+                html += `<th>Doc ${i + 1}</th>`;
+            }
+            html += '</tr></thead><tbody>';
+
+            for (let i = 0; i < matrix.length; i++) {
+                html += `<tr><th>Doc ${i + 1}</th>`;
+                for (let j = 0; j < matrix[i].length; j++) {
+                    const value = matrix[i][j];
+                    let className = '';
+                    if (value > 0.7) className = 'similarity-high';
+                    else if (value > 0.3) className = 'similarity-medium';
+                    else if (value < 1) className = 'similarity-low';
+
+                    html += `<td class="${className}">${value.toFixed(3)}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</tbody>';
+
+            table.innerHTML = html;
+
+            const vocabDiv = document.getElementById('vocabulary');
+            vocabDiv.innerHTML = vocabulary.map(word => `<span class="tag">${word}</span>`).join('');
+
+            document.getElementById('results').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
